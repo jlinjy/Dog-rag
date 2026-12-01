@@ -66,10 +66,10 @@ Latest run (2026-11-24, `top_k=4`; generation: llama3.2 at temperature 0.1; judg
 
 | Metric | Score |
 |---|---|
-| Retrieval recall (10 questions with expected breeds) | **100%** |
+| Retrieval recall (10 questions with expected breeds only) | **100%** |
 | LLM-as-judge (mean fraction of key facts conveyed, 13 questions) | **0.69** |
 | Fact substring match (mean) | 0.61 |
-| Answers using outside / "general knowledge" | 0 of 14 |
+| Answers that self-report using outside / "general knowledge" | 0 of 14 |
 
 **How the judge scores.** Each question has a short list of key facts. The judge returns a yes/no verdict per fact, each backed by a short quote from the answer, and the score is computed in code as the fraction of "yes". It cannot invent its own criteria, and "not enough information" answers score 0 on the facts they don't cover. This replaced a single holistic score that echoed the fact list back (it once credited "hypoallergenic" to an answer that never mentioned it) and scored refusals 1.0. Each answer is also checked for phrases like "based on general knowledge" that signal it stepped outside the retrieved context.
 
@@ -160,7 +160,7 @@ pyproject.toml                 # uv workspace
 ---
 
 ## Possible next steps
-
+- Evaluation to include grounding, chunk retrieval instead of breed retrieval
 - Grow the evaluation set (30–50 questions) and validate the LLM-as-judge against human-labelled examples.
 - Add a hybrid router sending structured/factual queries to SQL and open questions to RAG.
 - Response streaming to reduce perceived latency; add retrieval **precision** alongside recall.
