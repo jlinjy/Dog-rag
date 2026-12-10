@@ -7,7 +7,8 @@ are merged per breed:
   - comma-separated columns (fur colour, eye colour, traits, health problems) become
     lowercased TEXT[] arrays, combined across rows with duplicates dropped and
     first-seen order kept
-  - slug ("golden_retriever") is added for joining to chunks.breed
+  - slug ("golden_retriever") is added for joining to chunks.breed; breeds that share
+    a Wikipedia article share a slug (toy/miniature/standard poodle -> "poodle")
 
 Drops and recreates dog_breeds in a single transaction. Safe to re-run after
 editing the CSV.
@@ -23,7 +24,7 @@ from pathlib import Path
 import psycopg2
 from dotenv import load_dotenv
 
-from app.ingest.text_utils import slugify
+from app.ingest.text_utils import breed_slug
 
 load_dotenv()
 
@@ -48,7 +49,7 @@ DROP TABLE IF EXISTS dog_breeds;
 CREATE TABLE dog_breeds (
   id                SERIAL PRIMARY KEY,
   breed             TEXT NOT NULL UNIQUE,
-  slug              TEXT NOT NULL UNIQUE,  -- matches chunks.breed
+  slug              TEXT NOT NULL,  -- matches chunks.breed; shared by breeds with one article (poodle sizes)
   country_of_origin TEXT,
   fur_color         TEXT[],
   eye_color         TEXT[],
@@ -59,6 +60,7 @@ CREATE TABLE dog_breeds (
   longevity_min_yrs NUMERIC,
   longevity_max_yrs NUMERIC
 );
+CREATE INDEX dog_breeds_slug_idx ON dog_breeds (slug);
 """
 
 INSERT_SQL = """
@@ -125,7 +127,7 @@ def merge_breeds(rows):
     for m in merged.values():
         for col in LIST_COLUMNS:  # dedupe within a single row too ("black, black")
             m[col] = list(dict.fromkeys(m[col]))
-        m["slug"] = slugify(m["breed"])
+        m["slug"] = breed_slug(m["breed"])
     return list(merged.values())
 
 

@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 import psycopg2
 from pgvector.psycopg2 import register_vector
 from sentence_transformers import SentenceTransformer
-from app.ingest.text_utils import chunk_text, clean_article
+from app.ingest.text_utils import SLUG_ALIASES, chunk_text, clean_article
 
 # --- config ---
 # DB_HOST = "localhost"
@@ -64,9 +64,15 @@ def main():
     files = sorted(CORPUS_DIR.glob("*.txt"))          # skips _manifest.csv etc.
     files = [f for f in files if not f.name.startswith("_")]
     total_chunks = 0
+    embedded = set()
 
     for f in files:
-        breed = f.stem
+        # older corpora have one file per breed even when the article is shared
+        breed = SLUG_ALIASES.get(f.stem, f.stem)
+        if breed in embedded:
+            print(f"[skip] {f.stem}: same article as {breed}")
+            continue
+        embedded.add(breed)
         text = clean_article(f.read_text(encoding="utf-8"))
         chunks = chunk_text(text, CHUNK_SIZE, CHUNK_OVERLAP)
         if not chunks:
@@ -89,7 +95,7 @@ def main():
 
     conn.commit()
 
-    print(f"\nCompleted. {total_chunks} chunks from {len(files)} breeds embedded into chunks.")
+    print(f"\nCompleted. {total_chunks} chunks from {len(embedded)} breeds embedded into chunks.")
     cur.close()
     conn.close()
 

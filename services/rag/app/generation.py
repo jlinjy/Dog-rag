@@ -3,7 +3,7 @@ from ollama import Client
 
 from app.decomposition import query_decomposition
 
-ollama_client = Client(host=os.environ.get("OLLAMA-HOST", "http://localhost:11434"))
+ollama_client = Client(host=os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
 LLM_MODEL = "llama3.2" # gemma3 for multi-modal
 
 

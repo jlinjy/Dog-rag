@@ -10,7 +10,7 @@ services:
          - DB_NAME=${DB_NAME}
          - DB_USER=${DB_USER}
          - DB_PASSWORD=${DB_PASSWORD}
-         - OLLAMA-HOST=http://host.docker.internal:11434
+         - OLLAMA_HOST=http://host.docker.internal:11434
       extra_hosts:
          - "host.docker.internal:host-gateway"
       depends_on:

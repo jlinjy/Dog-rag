@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 import wikipediaapi
 
-from app.ingest.text_utils import slugify
+from app.ingest.text_utils import breed_slug
 
 # ---- config ----
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -94,7 +94,7 @@ def main():
 
     manifest = []
     for i, breed in enumerate(breeds, 1):
-        slug = slugify(breed)
+        slug = breed_slug(breed)  # shared articles are fetched once
         out_path = OUT_DIR / f"{slug}.txt"
 
         if out_path.exists():                      # cache: never re-fetch

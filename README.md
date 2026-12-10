@@ -62,21 +62,21 @@ Evaluation is split into two independently-measured stages so failures can be lo
 - **Retrieval recall** — of the documents that *should* be retrieved for a question, how many were. Improved from **83% → 100%** on the breed-specific question set after fixing a vector-index bug (see below).
 - **Generation quality** — whether the answer conveys the expected facts, scored first by substring matching and later by an LLM-as-judge.
 
-Latest run (2026-11-24, `top_k=4`; generation: llama3.2 at temperature 0.1; judge: qwen2.5:7b at temperature 0):
+Latest run (2026-12-10, `top_k=4`; generation: llama3.2 at temperature 0.1; judge: qwen2.5:7b at temperature 0):
 
 | Metric | Score |
 |---|---|
 | Retrieval recall (10 questions with expected breeds only) | **100%** |
 | LLM-as-judge (mean fraction of key facts conveyed, 13 questions) | **0.69** |
-| Fact substring match (mean) | 0.61 |
+| Fact substring match (mean) | 0.58 |
 | Answers that self-report using outside / "general knowledge" | 0 of 14 |
 
 **How the judge scores.** Each question has a short list of key facts. The judge returns a yes/no verdict per fact, each backed by a short quote from the answer, and the score is computed in code as the fraction of "yes". It cannot invent its own criteria, and "not enough information" answers score 0 on the facts they don't cover. This replaced a single holistic score that echoed the fact list back (it once credited "hypoallergenic" to an answer that never mentioned it) and scored refusals 1.0. Each answer is also checked for phrases like "based on general knowledge" that signal it stepped outside the retrieved context.
 
 **Where it falls short:**
-- *Generation, not retrieval, is now the bottleneck.* After query decomposition was changed to search each breed with the rest of the question (e.g. "siberian husky … hot climate" rather than just "siberian husky"), the relevant chunks are retrieved for all comparison questions — but llama3.2 doesn't always use them (Labrador vs. Golden tail differences are retrieved but not mentioned).
-- *Key facts check topics, not conclusions.* For "Which is better suited to a hot climate, a Siberian Husky or a Chihuahua?" the model retrieves the right chunk but concludes the Husky — and still scores 0.5–1.0. Catching this needs an expected answer per question.
-- *The judge still misses some facts* written out verbatim (e.g. "Toy Poodle" in a list), so the judge and substring scores are best read together.
+- *Generation, not retrieval, is now the bottleneck.* After query decomposition was changed to search each breed with the rest of the question (e.g. "siberian husky … hot climate" rather than just "siberian husky"), the relevant chunks are retrieved for all comparison questions — but llama3.2 doesn't always use them. Answers also shift between runs with identical retrieval: for "Which is better suited to a hot climate, a Siberian Husky or a Chihuahua?" the Husky's "reflects heat in the summer" chunk is retrieved, yet one run concluded the Husky and the latest says there isn't enough information.
+- *Key facts check topics, not conclusions.* The wrong "Husky" conclusion above still scored 0.5. Catching this needs an expected answer per question.
+- *Judge and substring scores disagree in both directions* — the judge misses some facts written out verbatim, while substring matching misses trivial variants (the answer's "3-4 kg" with a hyphen fails the key fact "3–4 kg" with an en dash) — so they are best read together.
 
 > Note: the evaluation set is deliberately small (14 questions: 11 across 6 question types plus 3 controls); results are treated as directional, and growing the set and validating the judge against human labels are the natural next steps.
 
@@ -85,6 +85,7 @@ Latest run (2026-11-24, `top_k=4`; generation: llama3.2 at temperature 0.1; judg
 ## Engineering decisions & debugging
 
 - **Approximate-index bug (IVFFlat).** Retrieval was silently returning wrong nearest neighbours on the small (~1k-vector) corpus — the true nearest neighbour was being beaten by a worse approximate match. Diagnosed by comparing cosine distances with the index scan enabled vs. disabled. **Fix:** dropped the ANN index, since exact search is instant and correct at this scale. Retrieval recall went from 83% to 100%.
+- **Duplicate articles in the corpus.** Wikipedia redirects Toy/Miniature/Standard Poodle to *Poodle* and Belgian Malinois/Tervuren to *Belgian Shepherd*, so the scraper stored the same article under several breed names. Spotted from identical chunk counts and confirmed by hashing each breed's text. A poodle question's top-4 results were the same passage under four names. **Fix:** an alias map gives breeds that share an article one slug, so it's scraped and embedded once (1,252 → 1,196 chunks). Query decomposition now detects breeds by name from the structured `dog_breeds` table, matching longest names first so "French Bulldog" no longer also triggers a search on "Bulldog".
 - **Measuring retrieval and generation separately.** A single end-to-end score can't tell you which layer failed — bad retrieval (the model never saw the right context) vs. bad generation (it had the context but answered wrong). Scoring them independently makes failures debuggable.
 - **LLM-as-judge calibration.** The judge initially penalised correct-but-concise answers (verbosity bias), caught by having it output a *reason* alongside each score and reading those reasons. Fixed by constraining the judge prompt to score only on factual coverage.
 - **Query decomposition for multi-hop.** A single query vector for a comparison ("compare X and Y") tends to retrieve chunks for only one entity. Decomposing into per-entity sub-queries guarantees both are represented — a more correct fix than simply increasing top-k.

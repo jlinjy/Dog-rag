@@ -3,7 +3,7 @@ import os
 import json
 import re
 
-ollama_client = Client(host=os.environ.get("OLLAMA-HOST", "http://localhost:11434"))
+ollama_client = Client(host=os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
 # DB_DSN = os.environ.get("DOG_DB", "host=localhost port=5432 dbname=dograg user=postgres password=postgres")
 LLM_MODEL = "qwen2.5:7b"
 

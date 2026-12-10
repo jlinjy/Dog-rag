@@ -9,6 +9,24 @@ def slugify(name: str) -> str:
     return re.sub(r"[\s-]+", "_", name) or "unknown"
 
 
+# Breeds whose Wikipedia article is shared with another breed (the page redirects),
+# mapped to the one slug their article is stored under. Without this the same
+# article gets embedded once per breed and fills retrieval results with copies.
+SLUG_ALIASES = {
+    "toy_poodle": "poodle",
+    "miniature_poodle": "poodle",
+    "standard_poodle": "poodle",
+    "belgian_malinois": "belgian_shepherd",
+    "belgian_tervuren": "belgian_shepherd",
+}
+
+
+def breed_slug(name: str) -> str:
+    """Slug that a breed's article is stored under (chunks.breed / dog_breeds.slug)."""
+    slug = slugify(name)
+    return SLUG_ALIASES.get(slug, slug)
+
+
 STOP_SECTIONS = ["References", "See also", "External links", "Notes", "Citations"]
 
 def clean_article(text: str) -> str:

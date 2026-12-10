@@ -15,7 +15,7 @@ from evals.retrieval.judge import llm_judge, flags_outside_knowledge
 DATASET = Path(__file__).resolve().parents[1] / "datasets" / "retrieval.jsonl"
 REPORTS_DIR = Path(__file__).resolve().parents[1] / "reports"
 
-# ollama_client = Client(host=os.environ.get("OLLAMA-HOST", "http://localhost:11434"))
+# ollama_client = Client(host=os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
 
 def eval_retrieval(expected_breeds, retrieved_breeds):
     """
